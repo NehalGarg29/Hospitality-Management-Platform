@@ -1,0 +1,697 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Smart Patient Room — Compliance Engine",
+    "description": "Multi-Entity Health Monitoring & Compliance Engine.\n\nProvides REST endpoints for patient registration, vitals logging, protocol management, scheduled-task tracking, and an append-only audit trail.\n\n**Base URL:** `http://localhost:8000`\n\n**Seeded test data (available on startup):**\n- Patient IDs: `p-001` (Alice Johnson), `p-002` (Bob Martinez)\n- Protocols: `proto-001` (Post-Op Recovery — 3 doses/day, 7 days), `proto-002` (Cardiac Monitoring — 2 doses/day, 14 days)",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Smart Patient Room",
+      "url": "http://localhost:8000/docs/"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Patients",
+      "description": "Patient registration and vitals logging"
+    },
+    {
+      "name": "Protocols",
+      "description": "Reusable medical protocol templates"
+    },
+    {
+      "name": "Compliance",
+      "description": "Protocol assignment and scheduled task management"
+    }
+  ],
+  "paths": {
+    "/patients": {
+      "post": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Register a new patient",
+        "operationId": "createPatient",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePatientRequest"
+              },
+              "example": {
+                "name": "Carol White"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Patient created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                },
+                "example": {
+                  "id": "p-1771304518141425000",
+                  "name": "Carol White",
+                  "created_at": "2026-02-16T21:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/patients/{id}": {
+      "get": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Get a patient by ID",
+        "operationId": "getPatient",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Patient found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                },
+                "example": {
+                  "id": "p-001",
+                  "name": "Alice Johnson",
+                  "created_at": "2026-02-16T00:00:00Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/patients/{id}/vitals": {
+      "post": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Log a vital reading for a patient",
+        "description": "Appends a time-stamped vital snapshot. Readings are immutable once stored — historical data is never overwritten (clinical compliance requirement).",
+        "operationId": "logVitals",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogVitalsRequest"
+              },
+              "example": {
+                "heart_rate": 72,
+                "oxygen": 98
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Vitals logged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VitalLog"
+                },
+                "example": {
+                  "id": 1,
+                  "patient_id": "p-001",
+                  "heart_rate": 72,
+                  "oxygen": 98,
+                  "timestamp": "2026-02-16T21:01:58Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/protocols": {
+      "post": {
+        "tags": [
+          "Protocols"
+        ],
+        "summary": "Create a new protocol template",
+        "description": "Protocols are reusable blueprints. They are NOT patient-specific until assigned via `/patients/{id}/assign-protocol`.",
+        "operationId": "createProtocol",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProtocolRequest"
+              },
+              "example": {
+                "name": "Antibiotic Course",
+                "daily_doses": 2,
+                "duration_days": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Protocol created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Protocol"
+                },
+                "example": {
+                  "id": "proto-1771304518141425000",
+                  "name": "Antibiotic Course",
+                  "daily_doses": 2,
+                  "duration_days": 10,
+                  "created_at": "2026-02-16T21:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/patients/{id}/assign-protocol": {
+      "post": {
+        "tags": [
+          "Compliance"
+        ],
+        "summary": "Assign a protocol to a patient",
+        "description": "Core compliance operation. Creates a `PatientProtocol` and atomically generates all `ScheduledTask` records for the full duration (`daily_doses × duration_days` tasks). An audit log entry is always written.",
+        "operationId": "assignProtocol",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignProtocolRequest"
+              },
+              "example": {
+                "protocol_id": "proto-001",
+                "start_date": "2026-02-16T08:00:00Z"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Protocol assigned and tasks generated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientProtocol"
+                },
+                "example": {
+                  "id": "pp-p-001-proto-001",
+                  "patient_id": "p-001",
+                  "protocol_id": "proto-001",
+                  "start_date": "2026-02-16T08:00:00Z",
+                  "status": "ACTIVE",
+                  "created_at": "2026-02-16T21:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/patients/{id}/tasks": {
+      "get": {
+        "tags": [
+          "Compliance"
+        ],
+        "summary": "Get pending tasks for a patient",
+        "description": "Returns all `PENDING` tasks across every active protocol assignment, ordered by `scheduled_time` ascending. Use this to build a compliance worklist for nursing staff.",
+        "operationId": "getPatientTasks",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PatientID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of pending tasks (may be empty)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduledTask"
+                  }
+                },
+                "example": [
+                  {
+                    "id": "pp-p-001-proto-001-d01-dose01",
+                    "patient_protocol_id": "pp-p-001-proto-001",
+                    "description": "Post-Op Recovery Protocol — Day 1, Dose 1",
+                    "scheduled_time": "2026-02-16T08:00:00Z",
+                    "status": "PENDING"
+                  },
+                  {
+                    "id": "pp-p-001-proto-001-d01-dose02",
+                    "patient_protocol_id": "pp-p-001-proto-001",
+                    "description": "Post-Op Recovery Protocol — Day 1, Dose 2",
+                    "scheduled_time": "2026-02-16T16:00:00Z",
+                    "status": "PENDING"
+                  }
+                ]
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/tasks/{id}/complete": {
+      "post": {
+        "tags": [
+          "Compliance"
+        ],
+        "summary": "Mark a task as complete",
+        "description": "Atomically transitions a `PENDING` task to `COMPLETED`. Uses a conditional `UPDATE … WHERE status = 'PENDING'` so concurrent calls are safe — only one wins. An audit log entry is always written on success.",
+        "operationId": "completeTask",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TaskID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Task marked complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledTask"
+                },
+                "example": {
+                  "id": "pp-p-001-proto-001-d01-dose01",
+                  "patient_protocol_id": "pp-p-001-proto-001",
+                  "description": "Post-Op Recovery Protocol — Day 1, Dose 1",
+                  "scheduled_time": "2026-02-16T08:00:00Z",
+                  "status": "COMPLETED",
+                  "completed_at": "2026-02-16T21:01:58Z"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Conflict — task is already COMPLETED or MISSED",
+            "content": {
+              "text/plain": {
+                "example": "task is already COMPLETED"
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "PatientID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Patient primary key (e.g. `p-001`)",
+        "schema": {
+          "type": "string",
+          "example": "p-001"
+        }
+      },
+      "TaskID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "ScheduledTask primary key",
+        "schema": {
+          "type": "string",
+          "example": "pp-p-001-proto-001-d01-dose01"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad request — missing or invalid fields",
+        "content": {
+          "text/plain": {
+            "example": "name is required"
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found",
+        "content": {
+          "text/plain": {
+            "example": "patient not found"
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Internal server error",
+        "content": {
+          "text/plain": {
+            "example": "database error: connection refused"
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Patient": {
+        "type": "object",
+        "description": "A registered patient.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Server-generated primary key",
+            "example": "p-001"
+          },
+          "name": {
+            "type": "string",
+            "description": "Full name",
+            "example": "Alice Johnson"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Registration timestamp (UTC)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ]
+      },
+      "CreatePatientRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Carol White"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "VitalLog": {
+        "type": "object",
+        "description": "Immutable snapshot of a patient's vitals at a point in time.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Auto-increment PK assigned by the database"
+          },
+          "patient_id": {
+            "type": "string",
+            "example": "p-001"
+          },
+          "heart_rate": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 299,
+            "example": 72
+          },
+          "oxygen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "example": 98
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server-assigned recording time (UTC)"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "heart_rate",
+          "oxygen",
+          "timestamp"
+        ]
+      },
+      "LogVitalsRequest": {
+        "type": "object",
+        "properties": {
+          "heart_rate": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 299,
+            "example": 72
+          },
+          "oxygen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "example": 98
+          }
+        },
+        "required": [
+          "heart_rate",
+          "oxygen"
+        ]
+      },
+      "Protocol": {
+        "type": "object",
+        "description": "Reusable treatment template. Not patient-specific until assigned.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "proto-001"
+          },
+          "name": {
+            "type": "string",
+            "example": "Post-Op Recovery Protocol"
+          },
+          "daily_doses": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 3
+          },
+          "duration_days": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 7
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "daily_doses",
+          "duration_days",
+          "created_at"
+        ]
+      },
+      "CreateProtocolRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Antibiotic Course"
+          },
+          "daily_doses": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 2
+          },
+          "duration_days": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 10
+          }
+        },
+        "required": [
+          "name",
+          "daily_doses",
+          "duration_days"
+        ]
+      },
+      "PatientProtocol": {
+        "type": "object",
+        "description": "Active assignment of a Protocol to a Patient. Drives task generation.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "pp-p-001-proto-001"
+          },
+          "patient_id": {
+            "type": "string",
+            "example": "p-001"
+          },
+          "protocol_id": {
+            "type": "string",
+            "example": "proto-001"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-02-16T08:00:00Z"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "COMPLETED",
+              "CANCELLED"
+            ],
+            "example": "ACTIVE"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "protocol_id",
+          "start_date",
+          "status",
+          "created_at"
+        ]
+      },
+      "AssignProtocolRequest": {
+        "type": "object",
+        "properties": {
+          "protocol_id": {
+            "type": "string",
+            "example": "proto-001"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Defaults to midnight UTC today if omitted",
+            "example": "2026-02-16T08:00:00Z"
+          }
+        },
+        "required": [
+          "protocol_id"
+        ]
+      },
+      "ScheduledTask": {
+        "type": "object",
+        "description": "A concrete, time-bound dose event generated from a PatientProtocol.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "pp-p-001-proto-001-d01-dose01"
+          },
+          "patient_protocol_id": {
+            "type": "string",
+            "example": "pp-p-001-proto-001"
+          },
+          "description": {
+            "type": "string",
+            "example": "Post-Op Recovery Protocol — Day 1, Dose 1"
+          },
+          "scheduled_time": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-02-16T08:00:00Z"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "COMPLETED",
+              "MISSED"
+            ],
+            "example": "PENDING"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Set by the server when the task is completed. Null while PENDING or MISSED.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "patient_protocol_id",
+          "description",
+          "scheduled_time",
+          "status"
+        ]
+      }
+    }
+  }
+}

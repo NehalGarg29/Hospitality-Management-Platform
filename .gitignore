@@ -1,0 +1,70 @@
+# ========================
+# macOS
+# ========================
+.DS_Store
+*.pem
+
+# ========================
+# Go (compliance engine / main.go)
+# ========================
+# Compiled binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+compliance/compliance-engine
+/compliance-engine
+
+# Test cache & coverage
+*.test
+*.out
+coverage.html
+
+# Module vendor directory (if used)
+vendor/
+
+# ========================
+# Expo / React Native (smart-patient-room-app)
+# ========================
+smart-patient-room-app/node_modules/
+smart-patient-room-app/.expo/
+smart-patient-room-app/dist/
+smart-patient-room-app/web-build/
+smart-patient-room-app/.metro-health-check*
+smart-patient-room-app/expo-env.d.ts
+smart-patient-room-app/*.tsbuildinfo
+smart-patient-room-app/npm-debug.*
+smart-patient-room-app/yarn-debug.*
+smart-patient-room-app/yarn-error.*
+smart-patient-room-app/app-example
+smart-patient-room-app/ios/
+smart-patient-room-app/android/
+smart-patient-room-app/.kotlin/
+smart-patient-room-app/*.jks
+smart-patient-room-app/*.p8
+smart-patient-room-app/*.p12
+smart-patient-room-app/*.key
+smart-patient-room-app/*.mobileprovision
+smart-patient-room-app/*.orig.*
+
+# ========================
+# Environment / Secrets
+# ========================
+.env
+.env.*
+.env*.local
+*.secret
+
+# ========================
+# Editor / IDE
+# ========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ========================
+# Misc
+# ========================
+.expo/

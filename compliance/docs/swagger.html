@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Patient Room — Compliance API Docs</title>
+  <link rel="stylesheet" type="text/css"
+        href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css" />
+  <style>
+    html { box-sizing: border-box; overflow-y: scroll; }
+    *, *::before, *::after { box-sizing: inherit; }
+    body { margin: 0; background: #fafafa; }
+
+    /* Override the default Swagger top bar colour to match a medical/clinical theme */
+    .swagger-ui .topbar { background-color: #1a3a5c; }
+    .swagger-ui .topbar .topbar-wrapper .link { visibility: hidden; }
+    .swagger-ui .topbar .topbar-wrapper::before {
+      content: "Smart Patient Room — Compliance Engine";
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      visibility: visible;
+      display: block;
+      padding: 8px 0;
+    }
+
+    /* Download Postman collection button */
+    #postman-link {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #ff6c37;
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-family: sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25);
+      z-index: 9999;
+    }
+    #postman-link:hover { background: #e55a28; }
+  </style>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+
+  <a id="postman-link" href="/docs/postman.json" download>
+    ↓ Postman Collection
+  </a>
+
+  <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js"></script>
+  <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-standalone-preset.js"></script>
+  <script>
+    window.onload = function () {
+      SwaggerUIBundle({
+        url: "/docs/openapi.json",
+        dom_id: "#swagger-ui",
+        deepLinking: true,
+        presets: [
+          SwaggerUIBundle.presets.apis,
+          SwaggerUIStandalonePreset
+        ],
+        plugins: [SwaggerUIBundle.plugins.DownloadUrl],
+        layout: "StandaloneLayout",
+        defaultModelsExpandDepth: 2,
+        defaultModelExpandDepth: 2,
+        tryItOutEnabled: true
+      });
+    };
+  </script>
+</body>
+</html>

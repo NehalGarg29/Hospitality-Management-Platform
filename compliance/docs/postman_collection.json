@@ -1,0 +1,345 @@
+{
+  "info": {
+    "name": "Smart Patient Room — Compliance Engine",
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "description": "Complete request collection for the Smart Patient Room Compliance Engine (port 8000).\n\nSeeded test data:\n- Patient IDs: p-001, p-002\n- Protocol IDs: proto-001, proto-002\n\nTypical workflow:\n1. GET /patients/p-001 — verify seed data\n2. POST /patients/{id}/assign-protocol — assign proto-001 to p-001\n3. GET /patients/p-001/tasks — see generated tasks\n4. POST /tasks/{id}/complete — complete a task",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "patient_id",
+      "value": "p-001",
+      "type": "string"
+    },
+    {
+      "key": "protocol_id",
+      "value": "proto-001",
+      "type": "string"
+    },
+    {
+      "key": "task_id",
+      "value": "",
+      "type": "string",
+      "description": "Fill this in after calling GET /patients/{id}/tasks"
+    }
+  ],
+  "item": [
+    {
+      "name": "Patients",
+      "item": [
+        {
+          "name": "Register Patient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/patients",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "patients"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Carol White\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Registers a new patient. Returns the created patient with server-assigned ID and created_at timestamp.\n\nAudit action written: PATIENT_REGISTERED"
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"id\": \"p-1771304518141425000\",\n  \"name\": \"Carol White\",\n  \"created_at\": \"2026-02-16T21:00:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Patient — Alice (seed)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/patients/{{patient_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "patients",
+                "{{patient_id}}"
+              ]
+            },
+            "description": "Fetches Alice Johnson (seeded as p-001). Change {{patient_id}} to p-002 for Bob."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"id\": \"p-001\",\n  \"name\": \"Alice Johnson\",\n  \"created_at\": \"2026-02-16T00:00:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Log Vitals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/patients/{{patient_id}}/vitals",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "patients",
+                "{{patient_id}}",
+                "vitals"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"heart_rate\": 72,\n  \"oxygen\": 98\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Appends a vitals snapshot. patient_id and timestamp are always set server-side.\n\nAudit action written: VITALS_LOGGED\n\nDB column mapping: heart_rate → heart_rate, oxygen → oxygen, timestamp → recorded_at"
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"id\": 1,\n  \"patient_id\": \"p-001\",\n  \"heart_rate\": 72,\n  \"oxygen\": 98,\n  \"timestamp\": \"2026-02-16T21:01:58Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Protocols",
+      "item": [
+        {
+          "name": "Create Protocol",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/protocols",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "protocols"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Antibiotic Course\",\n  \"daily_doses\": 2,\n  \"duration_days\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates a reusable protocol template. Not patient-specific until assigned.\n\nSeeded protocols: proto-001 (3 doses/day, 7 days), proto-002 (2 doses/day, 14 days)\n\nAudit action written: PROTOCOL_CREATED"
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"id\": \"proto-1771304518141425000\",\n  \"name\": \"Antibiotic Course\",\n  \"daily_doses\": 2,\n  \"duration_days\": 10,\n  \"created_at\": \"2026-02-16T21:00:00Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Compliance",
+      "item": [
+        {
+          "name": "Assign Protocol to Patient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/patients/{{patient_id}}/assign-protocol",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "patients",
+                "{{patient_id}}",
+                "assign-protocol"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"protocol_id\": \"{{protocol_id}}\",\n  \"start_date\": \"2026-02-16T08:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Assigns proto-001 to p-001. Generates 3 × 7 = 21 ScheduledTasks in a single DB transaction. start_date defaults to midnight UTC today if omitted.\n\nAudit action written: ASSIGNED_PROTOCOL"
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"id\": \"pp-p-001-proto-001\",\n  \"patient_id\": \"p-001\",\n  \"protocol_id\": \"proto-001\",\n  \"start_date\": \"2026-02-16T08:00:00Z\",\n  \"status\": \"ACTIVE\",\n  \"created_at\": \"2026-02-16T21:00:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Patient Tasks (PENDING only)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/patients/{{patient_id}}/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "patients",
+                "{{patient_id}}",
+                "tasks"
+              ]
+            },
+            "description": "Returns all PENDING tasks across every active protocol assignment, ordered by scheduled_time ASC.\n\nCopy an id from the response into the {{task_id}} collection variable to use it in 'Complete Task'."
+          },
+          "response": [
+            {
+              "name": "200 OK — 21 tasks",
+              "status": "OK",
+              "code": 200,
+              "body": "[\n  {\n    \"id\": \"pp-p-001-proto-001-d01-dose01\",\n    \"patient_protocol_id\": \"pp-p-001-proto-001\",\n    \"description\": \"Post-Op Recovery Protocol \\u2014 Day 1, Dose 1\",\n    \"scheduled_time\": \"2026-02-16T08:00:00Z\",\n    \"status\": \"PENDING\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Complete a Task",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}",
+                "complete"
+              ]
+            },
+            "description": "Atomically transitions a PENDING task to COMPLETED. Returns 409 Conflict if the task is already in a terminal state.\n\nAudit action written: TASK_COMPLETED"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"id\": \"pp-p-001-proto-001-d01-dose01\",\n  \"patient_protocol_id\": \"pp-p-001-proto-001\",\n  \"description\": \"Post-Op Recovery Protocol \\u2014 Day 1, Dose 1\",\n  \"scheduled_time\": \"2026-02-16T08:00:00Z\",\n  \"status\": \"COMPLETED\",\n  \"completed_at\": \"2026-02-16T21:01:58Z\"\n}"
+            },
+            {
+              "name": "409 Conflict",
+              "status": "Conflict",
+              "code": 409,
+              "body": "task is already COMPLETED\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Docs",
+      "item": [
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/docs/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "docs",
+                ""
+              ]
+            },
+            "description": "Opens the interactive Swagger UI. Best viewed in a browser."
+          }
+        },
+        {
+          "name": "OpenAPI JSON Spec",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/docs/openapi.json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "docs",
+                "openapi.json"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Download Postman Collection",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/docs/postman.json",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "docs",
+                "postman.json"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
