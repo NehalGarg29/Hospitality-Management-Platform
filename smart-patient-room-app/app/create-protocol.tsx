@@ -13,11 +13,15 @@ import { Stack, router } from 'expo-router';
 import { complianceApi } from '@/services/complianceApi';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function CreateProtocolScreen() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
-  const cardBg = colorScheme === 'dark' ? '#1e2022' : '#f5f7f8';
+  const insets = useSafeAreaInsets();
 
   const [name, setName] = useState('');
   const [dailyDoses, setDailyDoses] = useState('');
@@ -55,131 +59,198 @@ export default function CreateProtocolScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Create Protocol' }} />
-      <ScrollView
-        style={[styles.container, { backgroundColor: colors.background }]}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
+      <Stack.Screen
+        options={{
+          title: 'New Protocol',
+          headerStyle: { backgroundColor: '#0f172a' },
+          headerTintColor: '#fff',
+          headerShadowVisible: false,
+        }}
+      />
+      <LinearGradient
+        colors={['#0f172a', '#1e1b4b', '#3b0764']}
+        style={styles.container}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
       >
-        {/* Endpoint badge */}
-        <View style={[styles.endpointBadge, { backgroundColor: colors.tint + '18' }]}>
-          <Text style={[styles.methodBadge, { color: '#0a7ea4' }]}>POST</Text>
-          <Text style={[styles.endpointPath, { color: colors.text }]}>/protocols</Text>
-        </View>
-
-        <View style={[styles.card, { backgroundColor: cardBg }]}>
-          <Text style={[styles.label, { color: colors.text }]}>Protocol Name *</Text>
-          <TextInput
-            style={[styles.input, { color: colors.text, borderColor: colors.icon }]}
-            placeholder="e.g. Antibiotic Course"
-            placeholderTextColor={colors.icon}
-            value={name}
-            onChangeText={setName}
-          />
-
-          <Text style={[styles.label, { color: colors.text }]}>Daily Doses *</Text>
-          <TextInput
-            style={[styles.input, { color: colors.text, borderColor: colors.icon }]}
-            placeholder="e.g. 3"
-            placeholderTextColor={colors.icon}
-            keyboardType="number-pad"
-            value={dailyDoses}
-            onChangeText={setDailyDoses}
-          />
-          <Text style={[styles.fieldHint, { color: colors.icon }]}>
-            Number of doses administered per day
-          </Text>
-
-          <Text style={[styles.label, { color: colors.text }]}>Duration (days) *</Text>
-          <TextInput
-            style={[styles.input, { color: colors.text, borderColor: colors.icon }]}
-            placeholder="e.g. 7"
-            placeholderTextColor={colors.icon}
-            keyboardType="number-pad"
-            value={durationDays}
-            onChangeText={setDurationDays}
-          />
-          <Text style={[styles.fieldHint, { color: colors.icon }]}>
-            Total length of the treatment course
-          </Text>
-        </View>
-
-        {/* Preview */}
-        {totalTasks !== null && (
-          <View style={[styles.preview, { backgroundColor: colors.tint + '15', borderColor: colors.tint + '44' }]}>
-            <Text style={[styles.previewTitle, { color: colors.text }]}>Schedule Preview</Text>
-            <Text style={[styles.previewLine, { color: colors.icon }]}>
-              {dailyDoses} doses/day × {durationDays} days = {totalTasks} scheduled tasks per patient
-            </Text>
-          </View>
-        )}
-
-        <TouchableOpacity
-          style={[styles.btn, { backgroundColor: colors.tint }]}
-          onPress={submit}
-          disabled={loading}
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          {loading
-            ? <ActivityIndicator color="#fff" />
-            : <Text style={styles.btnText}>Create Protocol</Text>}
-        </TouchableOpacity>
+          {/* Endpoint badge */}
+          <BlurView intensity={20} tint="light" style={styles.endpointBadgeContainer}>
+            <View style={styles.endpointBadge}>
+              <Text style={styles.methodBadge}>POST</Text>
+              <Text style={styles.endpointPath}>/protocols</Text>
+            </View>
+          </BlurView>
 
-        {/* Info box */}
-        <View style={[styles.infoBox, { backgroundColor: cardBg }]}>
-          <Text style={[styles.infoTitle, { color: colors.text }]}>How it works</Text>
-          <Text style={[styles.infoText, { color: colors.icon }]}>
-            1. Create a protocol here (stored once, reusable){'\n'}
-            2. Go to a patient and use "Assign Protocol"{'\n'}
-            3. All tasks are generated atomically in a transaction{'\n'}
-            4. Staff can mark each task Done as it is completed
-          </Text>
-        </View>
+          <BlurView intensity={20} tint="light" style={styles.cardContainer}>
+            <View style={styles.card}>
+              <Text style={styles.label}>Protocol Name *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. Antibiotic Course"
+                placeholderTextColor="#94a3b8"
+                value={name}
+                onChangeText={setName}
+              />
 
-        <View style={{ height: 40 }} />
-      </ScrollView>
+              <Text style={styles.label}>Daily Doses *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. 3"
+                placeholderTextColor="#94a3b8"
+                keyboardType="number-pad"
+                value={dailyDoses}
+                onChangeText={setDailyDoses}
+              />
+              <Text style={styles.fieldHint}>
+                Number of doses administered per day
+              </Text>
+
+              <Text style={styles.label}>Duration (days) *</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. 7"
+                placeholderTextColor="#94a3b8"
+                keyboardType="number-pad"
+                value={durationDays}
+                onChangeText={setDurationDays}
+              />
+              <Text style={styles.fieldHint}>
+                Total length of the treatment course
+              </Text>
+            </View>
+          </BlurView>
+
+          {/* Preview */}
+          {totalTasks !== null && (
+            <BlurView intensity={20} tint="light" style={styles.previewContainer}>
+              <View style={styles.preview}>
+                <Ionicons name="calendar-outline" size={24} color="#34d399" />
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <Text style={styles.previewTitle}>Schedule Preview</Text>
+                  <Text style={styles.previewLine}>
+                    {dailyDoses} doses/day × {durationDays} days = {totalTasks} scheduled tasks per patient
+                  </Text>
+                </View>
+              </View>
+            </BlurView>
+          )}
+
+          <TouchableOpacity
+            style={styles.btn}
+            onPress={submit}
+            disabled={loading}
+          >
+            {loading
+              ? <ActivityIndicator color="#fff" />
+              : <Text style={styles.btnText}>Create Protocol</Text>}
+          </TouchableOpacity>
+
+          {/* Info box */}
+          <BlurView intensity={20} tint="light" style={styles.infoBoxContainer}>
+            <View style={styles.infoBox}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                <Ionicons name="information-circle-outline" size={24} color="#60a5fa" />
+                <Text style={styles.infoTitle}>How it works</Text>
+              </View>
+              <Text style={styles.infoText}>
+                1. Create a protocol here (stored once, reusable){'\n'}
+                2. Go to a patient and use "Assign Protocol"{'\n'}
+                3. All tasks are generated atomically in a transaction{'\n'}
+                4. Staff can mark each task Done as it is completed
+              </Text>
+            </View>
+          </BlurView>
+        </ScrollView>
+      </LinearGradient>
     </>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16 },
+  content: { padding: 20 },
+  endpointBadgeContainer: {
+    borderRadius: 12,
+    marginBottom: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
   endpointBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 10,
-    borderRadius: 8,
-    marginBottom: 16,
+    gap: 12,
+    padding: 14,
+    backgroundColor: 'rgba(56, 189, 248, 0.1)',
   },
-  methodBadge: { fontWeight: '700', fontSize: 13 },
-  endpointPath: { fontSize: 13, fontFamily: 'monospace' },
-  card: { borderRadius: 12, padding: 16, marginBottom: 16 },
-  label: { fontSize: 14, fontWeight: '500', marginTop: 12, marginBottom: 6 },
-  fieldHint: { fontSize: 11, marginTop: 4, marginBottom: 4 },
+  methodBadge: { fontWeight: '800', fontSize: 13, color: '#60a5fa' },
+  endpointPath: { fontSize: 14, fontFamily: 'monospace', color: '#e2e8f0' },
+  cardContainer: {
+    borderRadius: 20,
+    marginBottom: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  card: {
+    padding: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  label: { fontSize: 15, fontWeight: '600', color: '#ffffff', marginTop: 16, marginBottom: 8 },
+  fieldHint: { fontSize: 12, color: '#94a3b8', marginTop: 6 },
   input: {
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+    color: '#ffffff',
+  },
+  previewContainer: {
+    borderRadius: 16,
+    marginBottom: 24,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.3)',
   },
   preview: {
-    borderRadius: 10,
-    padding: 14,
-    borderWidth: 1,
-    marginBottom: 16,
-  },
-  previewTitle: { fontSize: 14, fontWeight: '600', marginBottom: 4 },
-  previewLine: { fontSize: 13 },
-  btn: {
-    borderRadius: 8,
-    paddingVertical: 14,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    padding: 16,
+    backgroundColor: 'rgba(52, 211, 153, 0.1)',
   },
-  btnText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  infoBox: { borderRadius: 12, padding: 16 },
-  infoTitle: { fontSize: 14, fontWeight: '600', marginBottom: 8 },
-  infoText: { fontSize: 13, lineHeight: 22 },
+  previewTitle: { fontSize: 15, fontWeight: '700', color: '#34d399', marginBottom: 4 },
+  previewLine: { fontSize: 14, color: '#e2e8f0' },
+  btn: {
+    backgroundColor: '#8b5cf6',
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginBottom: 24,
+    shadowColor: '#8b5cf6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    elevation: 5,
+  },
+  btnText: { color: '#ffffff', fontWeight: '800', fontSize: 16, letterSpacing: 0.5 },
+  infoBoxContainer: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  infoBox: {
+    padding: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  infoTitle: { fontSize: 16, fontWeight: '700', color: '#ffffff', marginLeft: 8 },
+  infoText: { fontSize: 14, lineHeight: 24, color: '#cbd5e1' },
 });
